@@ -1,44 +1,74 @@
-
+/* 
+  main.c  en fase 2 se hara el flujo completo de los 3 niveles
+ */
 #include <stdio.h>
+#include <conio.h>
 #include "juego.h"
 
 int main(void)
 {
-    long long resultado;
-    Jugador   jugador;
+    Jugador j;
+    int nivel, resultado;
+    int monedas_totales  = 0;   /* acumulado entre niveles */
+    int pasos_totales    = 0;
 
-    /*____________ Banner ______________ */
-    printf("=============================================\n");
-    printf("   BitQuest: Explorador de Matrices         \n");
-    printf("        C + NASM 64 bits — Fase 1           \n");
-    printf("=============================================\n\n");
+    /* -------- pantalla de bienvenida -------- */
+    limpiar_pantalla();
+    printf("\n");
+    printf("  =============================================\n");
+    printf("    BitQuest: Explorador de Matrices\n");
+    printf("         C + NASM de 64 bits\n");
+    printf("  =============================================\n\n");
+    printf("  Controles:\n");
+    printf("    W / A / S / D  ->  Moverse\n");
+    printf("    Q              ->  Salir\n\n");
+    printf("  Objetivo:\n");
+    printf("    Recoge la llave [K], abre la puerta [D]\n");
+    printf("    y llega a la salida [E] en cada nivel.\n\n");
+    printf("  Presiona cualquier tecla para comenzar...\n");
+    _getch();
 
-    /* ___________ Prueba de enlace a NASM _____________ */
-    resultado = nasm_test();
-    printf("  [NASM] nasm_test() devolvio: %lld\n", resultado);
+    /* inicializar puntaje antes del primer nivel */
+    j.puntaje = 0;
 
-    if (resultado == 42) {
-        printf("  [OK] Enlace C <-> NASM verificado correctamente.\n");
-    } else {
-        printf("  [ERROR] Valor inesperado. Revisa rutinas.asm.\n");
-        return 1;
+    /* --- bucle de niveles ---- */
+    for (nivel = 1; nivel <= 3; nivel++) {
+        limpiar_pantalla();
+        printf("\n");
+        printf("  =============================================\n");
+        printf("           NIVEL %d                           \n", nivel);
+        printf("  =============================================\n");
+        printf("  Presiona cualquier tecla para empezar...\n");
+        _getch();
+
+        iniciar_nivel(nivel, &j);
+        resultado = game_loop(nivel, &j);
+
+        if (resultado == 0) {
+            /* jugador presiono Q */
+            limpiar_pantalla();
+            printf("\n  Juego terminado. Hasta la proxima!\n\n");
+            return 0;
+        }
+
+        /* para acumular estadisticas entre los niveles */
+        monedas_totales += j.monedas;
+        pasos_totales   += j.pasos;
     }
 
-    /* ____________________ Prueba de estructura Jugador ___________________________ */
-    inicializar_jugador(&jugador, 1, 1, 1);
-    printf("\n  [C] Jugador inicializado:\n");
-    printf("      Pos=(%d,%d) | Nivel=%d | Monedas=%d | Pasos=%d\n",
-           jugador.fila, jugador.col,
-           jugador.nivel, jugador.monedas, jugador.pasos);
-
-    /*____________________Prueba stub de nivel__________________________--*/
-    printf("\n  [C] Iniciando nivel de prueba...\n");
-    iniciar_nivel(1, &jugador);
-    game_loop(1, &jugador);
-
-    printf("\n=============================================\n");
-    printf("   Fase 1 completada. Sistema base OK.      \n");
-    printf("=============================================\n");
+    /* ----- resumen final ------------ */
+    limpiar_pantalla();
+    printf("\n");
+    printf("  =================================\n");
+    printf("    JUEGO COMPLETADO!\n");
+    printf("  =================================\n");
+    printf("  Monedas totales  : %d\n", monedas_totales);
+    printf("  Pasos totales    : %d\n", pasos_totales);
+    printf("  Niveles completados : 3\n");
+    printf("  Puntaje final    : %lld\n", j.puntaje);
+    printf("  =================================\n\n");
+    printf("  Presiona cualquier tecla para salir...\n");
+    _getch();
 
     return 0;
 }

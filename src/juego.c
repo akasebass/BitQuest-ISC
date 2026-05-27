@@ -1,15 +1,14 @@
-/*  juego.c Para la logica principal del juego */
-
+/* _____________________________________________________________
+ ********impleemntar el mapa 60x60 y viewport 20x20 y game loop
+ *________________________________________________________________*/
 #include <stdio.h>
-#include <stdlib.h> 
+#include <stdlib.h>
 #include <string.h>
+#include <conio.h>     
 #include "juego.h"
 #include "mapas.h"
 
-/* 
- *  Mapas — mapas minimos de prueba (se ampliaran en proximas actualizaciones
- *  60x60 completos)
- **/
+/*definir mapa 60x60*/
 char mapa1[FILAS_MAPA][COLS_MAPA];
 char mapa2[FILAS_MAPA][COLS_MAPA];
 char mapa3[FILAS_MAPA][COLS_MAPA];
@@ -17,25 +16,251 @@ char mapa3[FILAS_MAPA][COLS_MAPA];
 int inicio_fila[3] = {1, 1, 1};
 int inicio_col[3]  = {1, 1, 1};
 
-/* Rellena un mapa con un patron basico de prueba */
-static void llenar_mapa_prueba(char mapa[FILAS_MAPA][COLS_MAPA])
+
+/* ..............................................................
+   MAPA 1  —  nivel 1 laberinto basic     60×60
+ 
+    ******************** I MPORTANTE ***************************
+    leyenda de items
+     M = Moneda 18 en total
+     K = Llave  en zona centro       fila 35
+     D = Puerta fila 57, col 50 — bloquea acceso a salida
+     E = Salida fila 57, col 57
+ 
+   para construirlo
+     1 rellenar todo con '#'
+     2 luego abrir corredores horizontales y verticales
+     3 y colocar items en celdas accesibles
+  ................................................................. */
+static void construir_mapa1(void)
 {
     int f, c;
-    for (f = 0; f < FILAS_MAPA; f++) {
-        for (c = 0; c < COLS_MAPA; c++) {
-            /* Borde exterior de paredes */
-            if (f == 0 || f == FILAS_MAPA-1 || c == 0 || c == COLS_MAPA-1)
-                mapa[f][c] = CHAR_PARED;
-            else
-                mapa[f][c] = CHAR_LIBRE;
-        }
-    }
-    /* Salida de prueba */
-    mapa[1][COLS_MAPA-2] = CHAR_SALIDA;
+
+    /* paso 1       todo paredes  */
+    for (f = 0; f < FILAS_MAPA; f++)
+        for (c = 0; c < COLS_MAPA; c++)
+            mapa1[f][c] = '#';
+
+    /* paso 2a corredores de borde */
+    /* fila 1 (superior) y col 1 (izquierda)           acceso global */
+    for (c = 1; c < 59; c++) mapa1[1][c]  = '.';
+    for (f = 1; f < 59; f++) mapa1[f][1]  = '.';
+    /* Col 58 (derecha) solo hasta fila 40            el sector de salida quedaraaa aislado */
+    for (f = 1; f <= 40; f++) mapa1[f][58] = '.';
+
+    /* paso 2b corredores horizontales INTERIORES*/
+    /* zona norte       filas 1-18*/
+    for (c =  1; c <= 30; c++) mapa1[ 5][c] = '.';
+    for (c = 10; c <= 58; c++) mapa1[ 9][c] = '.';
+    for (c =  1; c <= 50; c++) mapa1[13][c] = '.';
+    for (c = 15; c <= 58; c++) mapa1[17][c] = '.';
+
+    /* zona centro       filas 19-39*/
+    for (c =  1; c < 59; c++)  mapa1[19][c] = '.'; /* separador completo */
+    for (c =  1; c <= 35; c++) mapa1[23][c] = '.';
+    for (c = 25; c <= 58; c++) mapa1[27][c] = '.';
+    for (c =  1; c <= 49; c++) mapa1[31][c] = '.';
+    for (c = 10; c <= 49; c++) mapa1[35][c] = '.';
+
+    /* zona sur (filas 39-57)         todos paran en la col 49 o menos */
+    for (c =  1; c < 59; c++)  mapa1[39][c] = '.'; /* separador completo */
+    for (c =  1; c <= 40; c++) mapa1[43][c] = '.';
+    for (c = 20; c <= 49; c++) mapa1[47][c] = '.';
+    for (c =  1; c <= 49; c++) mapa1[51][c] = '.';
+    for (c =  5; c <= 49; c++) mapa1[55][c] = '.';
+    /*fila 57      izquierda de la puerta */
+    for (c =  1; c <= 49; c++) mapa1[57][c] = '.';
+    /* fila 57        derecha de la puerta (zona de salida) */
+    for (c = 51; c <= 57; c++) mapa1[57][c] = '.';
+
+    /* paso 2c            corredores VERTICALES INTERIORES */
+    /*zona norte */
+    for (f =  1; f <=  9; f++) mapa1[f][10] = '.';
+    for (f =  5; f <= 19; f++) mapa1[f][20] = '.';
+    for (f =  1; f <= 13; f++) mapa1[f][30] = '.';
+    for (f =  9; f <= 19; f++) mapa1[f][40] = '.';
+    for (f =  1; f <= 17; f++) mapa1[f][50] = '.';
+    for (f = 13; f <= 19; f++) mapa1[f][55] = '.';
+
+    /* zona centro */
+    for (f = 19; f <= 27; f++) mapa1[f][ 5] = '.';
+    for (f = 19; f <= 31; f++) mapa1[f][15] = '.';
+    for (f = 23; f <= 39; f++) mapa1[f][25] = '.';
+    for (f = 27; f <= 39; f++) mapa1[f][35] = '.';
+    for (f = 19; f <= 35; f++) mapa1[f][45] = '.';
+    for (f = 31; f <= 39; f++) mapa1[f][55] = '.';
+
+    /* zona sur */
+    for (f = 39; f <= 51; f++) mapa1[f][10] = '.';
+    for (f = 43; f <= 57; f++) mapa1[f][20] = '.';
+    for (f = 39; f <= 55; f++) mapa1[f][30] = '.';
+    for (f = 47; f <= 57; f++) mapa1[f][40] = '.';
+    for (f = 39; f <= 47; f++) mapa1[f][50] = '.';
+    for (f = 51; f <= 57; f++) mapa1[f][ 5] = '.';
+
+    /* paso 3           colocar los items */
+    /* 18 monedas de manera que esten distribuidas en celdas que sean accesibles */
+    mapa1[ 1][ 5] = 'M'; mapa1[ 1][15] = 'M'; mapa1[ 1][25] = 'M';
+    mapa1[ 1][35] = 'M'; mapa1[ 1][45] = 'M'; mapa1[ 1][55] = 'M';
+    mapa1[ 5][10] = 'M'; mapa1[ 9][40] = 'M'; mapa1[13][30] = 'M';
+    mapa1[17][50] = 'M'; mapa1[23][15] = 'M'; mapa1[27][45] = 'M';
+    mapa1[31][25] = 'M'; mapa1[35][10] = 'M'; mapa1[39][30] = 'M';
+    mapa1[43][20] = 'M'; mapa1[47][35] = 'M'; mapa1[51][45] = 'M';
+
+    /* llave === fila 35 es corredor cols 10-49       col 35 tambien es corredor */
+    mapa1[35][35] = 'K';
+
+    /* puerta == el col 50 en fila 57 estaba como #          ahora es D */
+    mapa1[57][50] = 'D';
+
+    /* salida ====dentro del corredor derecho de la puerta */
+    mapa1[57][57] = 'E';
 }
 
-/* inicializar_jugador */
-void inicializar_jugador(Jugador *j, int fila_inicio, int col_inicio, int nivel)
+/* ................................................................
+   MAPA 2    Nivel 2 laberinto INTERMERDIO      60×60
+   corredores desplazados y
+  más monedas (20) prox fase :((
+ * ............................................................*/
+static void construir_mapa2(void)
+{
+    int f, c;
+
+    for (f = 0; f < FILAS_MAPA; f++)
+        for (c = 0; c < COLS_MAPA; c++)
+            mapa2[f][c] = '#';
+
+    /* p bordes */
+    for (c = 1; c < 59; c++) mapa2[ 1][c] = '.';
+    for (f = 1; f < 59; f++) mapa2[f][ 1] = '.';
+    for (f = 1; f <= 42; f++) mapa2[f][58] = '.';
+
+    /* corredores horizontales */
+    for (c =  1; c <= 40; c++) mapa2[ 4][c] = '.';
+    for (c = 12; c <= 58; c++) mapa2[ 8][c] = '.';
+    for (c =  1; c <= 55; c++) mapa2[12][c] = '.';
+    for (c =  8; c <= 58; c++) mapa2[16][c] = '.';
+    for (c =  1; c < 59;  c++) mapa2[20][c] = '.'; /* separador */
+    for (c =  1; c <= 38; c++) mapa2[25][c] = '.';
+    for (c = 22; c <= 58; c++) mapa2[29][c] = '.';
+    for (c =  1; c <= 49; c++) mapa2[33][c] = '.';
+    for (c = 12; c <= 49; c++) mapa2[37][c] = '.';
+    for (c =  1; c < 59;  c++) mapa2[40][c] = '.'; /* separador */
+    for (c =  1; c <= 45; c++) mapa2[44][c] = '.';
+    for (c = 18; c <= 49; c++) mapa2[48][c] = '.';
+    for (c =  1; c <= 49; c++) mapa2[52][c] = '.';
+    for (c =  6; c <= 49; c++) mapa2[56][c] = '.';
+    for (c =  1; c <= 49; c++) mapa2[57][c] = '.';  /* antes puerta */
+    for (c = 51; c <= 57; c++) mapa2[57][c] = '.';  /* tras puerta  */
+
+    /*cCorredores verticales */
+    for (f =  1; f <=  8; f++) mapa2[f][12] = '.';
+    for (f =  4; f <= 20; f++) mapa2[f][22] = '.';
+    for (f =  1; f <= 12; f++) mapa2[f][32] = '.';
+    for (f =  8; f <= 20; f++) mapa2[f][42] = '.';
+    for (f =  1; f <= 16; f++) mapa2[f][52] = '.';
+    for (f = 20; f <= 29; f++) mapa2[f][ 7] = '.';
+    for (f = 20; f <= 33; f++) mapa2[f][17] = '.';
+    for (f = 25; f <= 40; f++) mapa2[f][28] = '.';
+    for (f = 29; f <= 40; f++) mapa2[f][38] = '.';
+    for (f = 20; f <= 37; f++) mapa2[f][48] = '.';
+    for (f = 33; f <= 40; f++) mapa2[f][56] = '.';
+    for (f = 40; f <= 52; f++) mapa2[f][12] = '.';
+    for (f = 44; f <= 57; f++) mapa2[f][22] = '.';
+    for (f = 40; f <= 56; f++) mapa2[f][32] = '.';
+    for (f = 48; f <= 57; f++) mapa2[f][42] = '.';
+    for (f = 40; f <= 48; f++) mapa2[f][52] = '.';
+    for (f = 52; f <= 57; f++) mapa2[f][ 6] = '.';
+
+    /* 20 monedas */
+    mapa2[ 1][ 8] = 'M'; mapa2[ 1][18] = 'M'; mapa2[ 1][28] = 'M';
+    mapa2[ 1][38] = 'M'; mapa2[ 1][48] = 'M'; mapa2[ 1][56] = 'M';
+    mapa2[ 4][12] = 'M'; mapa2[ 8][42] = 'M'; mapa2[12][32] = 'M';
+    mapa2[16][52] = 'M'; mapa2[25][17] = 'M'; mapa2[29][48] = 'M';
+    mapa2[33][28] = 'M'; mapa2[37][12] = 'M'; mapa2[40][38] = 'M';
+    mapa2[44][22] = 'M'; mapa2[48][32] = 'M'; mapa2[52][42] = 'M';
+    mapa2[56][12] = 'M'; mapa2[52][ 6] = 'M';
+
+    mapa2[37][38] = 'K'; /* llave */
+    mapa2[57][50] = 'D'; /*puerta */
+    mapa2[57][57] = 'E'; /* salida */
+}
+
+/* .......................................................
+   MAPA 3   nivel 3 laberinto AVANZADO          60×60
+   con corredores mas estrechos y zigzagueantes
+   22 monedas             igual prox fase :D
+ * ............................................................... */
+static void construir_mapa3(void)
+{
+    int f, c;
+
+    for (f = 0; f < FILAS_MAPA; f++)
+        for (c = 0; c < COLS_MAPA; c++)
+            mapa3[f][c] = '#';
+
+    /* bordes */
+    for (c = 1; c < 59; c++) mapa3[ 1][c] = '.';
+    for (f = 1; f < 59; f++) mapa3[f][ 1] = '.';
+    for (f = 1; f <= 38; f++) mapa3[f][58] = '.';
+
+    /* corredores horizontales  pero con el  diseño en zigzag */
+    for (c =  1; c <= 25; c++) mapa3[ 3][c] = '.';
+    for (c = 18; c <= 58; c++) mapa3[ 6][c] = '.';
+    for (c =  1; c <= 45; c++) mapa3[10][c] = '.';
+    for (c = 30; c <= 58; c++) mapa3[14][c] = '.';
+    for (c =  1; c <= 58; c++) mapa3[18][c] = '.'; /*  separador */
+    for (c =  1; c <= 30; c++) mapa3[22][c] = '.';
+    for (c = 20; c <= 58; c++) mapa3[26][c] = '.';
+    for (c =  1; c <= 49; c++) mapa3[30][c] = '.';
+    for (c = 10; c <= 49; c++) mapa3[34][c] = '.';
+    for (c =  1; c <= 58; c++) mapa3[38][c] = '.'; /*separador */
+    for (c =  1; c <= 35; c++) mapa3[42][c] = '.';
+    for (c = 25; c <= 49; c++) mapa3[46][c] = '.';
+    for (c =  1; c <= 49; c++) mapa3[50][c] = '.';
+    for (c =  4; c <= 49; c++) mapa3[54][c] = '.';
+    for (c =  1; c <= 49; c++) mapa3[57][c] = '.';  /*antes puerta */
+    for (c = 51; c <= 57; c++) mapa3[57][c] = '.';  /*tras puerta  */
+
+    /* corredores verticales */
+    for (f =  1; f <=  6; f++) mapa3[f][18] = '.';
+    for (f =  3; f <= 18; f++) mapa3[f][25] = '.';
+    for (f =  6; f <= 14; f++) mapa3[f][35] = '.';
+    for (f = 10; f <= 18; f++) mapa3[f][45] = '.';
+    for (f =  1; f <= 18; f++) mapa3[f][55] = '.';
+    for (f = 18; f <= 26; f++) mapa3[f][ 8] = '.';
+    for (f = 18; f <= 30; f++) mapa3[f][18] = '.';
+    for (f = 22; f <= 38; f++) mapa3[f][28] = '.';
+    for (f = 26; f <= 38; f++) mapa3[f][38] = '.';
+    for (f = 18; f <= 34; f++) mapa3[f][48] = '.';
+    for (f = 30; f <= 38; f++) mapa3[f][56] = '.';
+    for (f = 38; f <= 50; f++) mapa3[f][10] = '.';
+    for (f = 42; f <= 57; f++) mapa3[f][22] = '.';
+    for (f = 38; f <= 54; f++) mapa3[f][32] = '.';
+    for (f = 46; f <= 57; f++) mapa3[f][42] = '.';
+    for (f = 38; f <= 46; f++) mapa3[f][52] = '.';
+    for (f = 50; f <= 57; f++) mapa3[f][ 4] = '.';
+
+    /* las 22 monedas */
+    mapa3[ 1][ 6] = 'M'; mapa3[ 1][16] = 'M'; mapa3[ 1][26] = 'M';
+    mapa3[ 1][36] = 'M'; mapa3[ 1][46] = 'M'; mapa3[ 1][55] = 'M';
+    mapa3[ 3][18] = 'M'; mapa3[ 6][35] = 'M'; mapa3[10][25] = 'M';
+    mapa3[14][45] = 'M'; mapa3[18][55] = 'M'; mapa3[22][18] = 'M';
+    mapa3[26][38] = 'M'; mapa3[30][28] = 'M'; mapa3[34][10] = 'M';
+    mapa3[38][48] = 'M'; mapa3[42][22] = 'M'; mapa3[46][32] = 'M';
+    mapa3[50][42] = 'M'; mapa3[54][ 4] = 'M'; mapa3[50][10] = 'M';
+    mapa3[57][25] = 'M';
+
+    mapa3[34][38] = 'K'; /* llave pero en interseccion de corredores */
+    mapa3[57][50] = 'D'; /* puerta */
+    mapa3[57][57] = 'E'; /* salida */
+}
+
+/* **************
+   INICIALIZACIÓN
+ * ******************/
+void inicializar_jugador(Jugador *j, int fila_inicio,
+                         int col_inicio, int nivel)
 {
     j->fila        = fila_inicio;
     j->col         = col_inicio;
@@ -43,40 +268,214 @@ void inicializar_jugador(Jugador *j, int fila_inicio, int col_inicio, int nivel)
     j->pasos       = 0;
     j->tiene_llave = 0;
     j->nivel       = nivel;
-    /* puntaje acumulado NO se reinicia entre niveles */
+    /* j->        puntaje NO se toca aqui                    se acumula entre niveles */
 }
 
-/*__________________________________
- *  limpiar_pantalla  (cross-platform mínimo)
- * _______________________________________________- */
-void limpiar_pantalla(void)
-{
-    system("cls");          /* Windows */
-}
-
-/* ____________________________________________________________________
- *  iniciar_nivel  (stub — se implementa completamente en lo que es la fase 2)
- *__________________________________________________________________*/
 void iniciar_nivel(int nivel, Jugador *j)
 {
-    char (*mapa)[COLS_MAPA];
-
     switch (nivel) {
-        case 1: mapa = mapa1; llenar_mapa_prueba(mapa1); break;
-        case 2: mapa = mapa2; llenar_mapa_prueba(mapa2); break;
-        default: mapa = mapa3; llenar_mapa_prueba(mapa3); break;
+        case 1: construir_mapa1(); break;
+        case 2: construir_mapa2(); break;
+        default: construir_mapa3(); break;
     }
-
-    inicializar_jugador(j, inicio_fila[nivel-1], inicio_col[nivel-1], nivel);
-    (void)mapa; /*para evitar warning por ahora */
+    /* el mapa ya no guardara P q e la posicion del jugador
+       esta en el struct y ademas se dibuja en imprimir_viewport */
+    inicializar_jugador(j, inicio_fila[nivel-1],
+                           inicio_col[nivel-1], nivel);
 }
 
-/* ______________________________________________________________
- *  game_loop  (stub — se implementa en Fase 2)
- * ____________________________________________________________- */
-void game_loop(int nivel, Jugador *j)
+/* ****************************
+  UTILIDADES DE PANTALLA
+ ************************* */
+void limpiar_pantalla(void)
 {
-    (void)nivel;
-    (void)j;
-    printf("  [game_loop] Pendiente de implementar en Fase 2.\n");
+    system("cls");
+}
+
+/* ---------------------------------------------------------
+  imprimir_hud — cabecera de informacion durante el juego
+ * --------------------------------------------------------- */
+void imprimir_hud(const Jugador *j, long long total_monedas)
+{
+    printf("+------------------------------------------+\n");
+    printf("|  BitQuest            Nivel : %d            |\n", j->nivel);
+    printf("|  Monedas : %3d / %-3lld    Pasos : %-6d   |\n",
+           j->monedas, total_monedas, j->pasos);
+    printf("|  Llave   : %-3s           Puntaje: %-6lld  |\n",
+           j->tiene_llave ? "SI" : "No", j->puntaje);
+    printf("+------------------------------------------+\n");
+}
+
+/* ---------------------------------------------------------
+   imprimir_viewport  q es ventana dinamica 20×20
+ 
+   algoritmo...
+     1 calcular la esquina superior-izquierda de la camara centrando al jugador
+     2 hya que ajustar si la camara sale del mapa      clamp
+     3  imprimir exactamente VIEWPORT_FILAS × VIEWPORT_COLS
+        caracteres = si la celda coincide con el jugador
+        imprimir P en su lugar
+  --------------------------------------------------------- */
+void imprimir_viewport(char mapa[][COLS_MAPA], const Jugador *j)
+{
+    int cam_f = j->fila - VIEWPORT_FILAS / 2;
+    int cam_c = j->col  - VIEWPORT_COLS  / 2;
+
+    /* clamp superior/izquierdo */
+    if (cam_f < 0) cam_f = 0;
+    if (cam_c < 0) cam_c = 0;
+
+    /* clamp inferior/derecho */
+    if (cam_f + VIEWPORT_FILAS > FILAS_MAPA)
+        cam_f = FILAS_MAPA - VIEWPORT_FILAS;
+    if (cam_c + VIEWPORT_COLS  > COLS_MAPA)
+        cam_c = COLS_MAPA  - VIEWPORT_COLS;
+
+    /* ...........................aqui hay que dibujar la ventana..................... */
+    int f, c;
+    for (f = cam_f; f < cam_f + VIEWPORT_FILAS; f++) {
+        putchar(' '); putchar(' ');          /* para margen izquierdo */
+        for (c = cam_c; c < cam_c + VIEWPORT_COLS; c++) {
+            /* si esta celda es donde esta el jugador se tienw que dibujar P *************** */
+            if (f == j->fila && c == j->col)
+                putchar(CHAR_JUGADOR);
+            else
+                putchar(mapa[f][c]);
+        }
+        putchar('\n');
+    }
+}
+
+/* ______________________________________________
+   RESUMEN DE NIVEL
+ ________________________________________*/
+void mostrar_resumen_nivel(int nivel, const Jugador *j,
+                            long long total_monedas)
+{
+    limpiar_pantalla();
+    printf("\n");
+    printf("  =================================\n");
+    printf("    Nivel %d completado!\n", nivel);
+    printf("  =================================\n");
+    printf("  Monedas recolectadas : %d / %lld\n",
+           j->monedas, total_monedas);
+    printf("  Pasos realizados     : %d\n", j->pasos);
+    printf("  Puntaje del nivel    : %lld\n", j->puntaje);
+    printf("  =================================\n\n");
+    printf("  Presiona cualquier tecla para continuar...\n");
+    _getch();
+}
+
+/* **********************************************************
+   GAME LOOP
+ 
+   retornara 1 si el jugador completo el nivel o sea llego a E
+             0 si el jugador presiono la Q para salir
+ 
+   <<<<<<<<<<<<< NOTAAAA >>>>>>>>>>>>>>>>>
+     la validacion de movimiento se hace tiene que hacer aqui en C
+     vere si en fase 3 se reemplazara por llamadas a NASM
+     y el conteo de monedas tambien sera NASM pero en fase <<4>>
+  ************************************************** */
+int game_loop(int nivel, Jugador *j)
+{
+    char (*mapa)[COLS_MAPA];
+    long long total_monedas = 0;
+    int f, c;
+
+    /* seleccionar mapa del nivel actual */
+    switch (nivel) {
+        case 1:  mapa = mapa1; break;
+        case 2:  mapa = mapa2; break;
+        default: mapa = mapa3; break;
+    }
+
+    /* para contar monedas totales en C (planeado para fase 4         usara NASM) */
+    for (f = 0; f < FILAS_MAPA; f++)
+        for (c = 0; c < COLS_MAPA; c++)
+            if (mapa[f][c] == CHAR_MONEDA)
+                total_monedas++;
+
+    /* <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< bucle principal >>>>>>>>>>>>>>>>>>>> */
+    while (1) {
+        limpiar_pantalla();
+        imprimir_hud(j, total_monedas);
+        imprimir_viewport(mapa, j);
+        printf("\n  [W/A/S/D] Mover   [Q] Salir\n");
+
+        /* para leer la tecla sin esperar el enter */
+        char tecla = (char)_getch();
+
+        /* para calcular nueva posicion supesta candidata */
+        int nf = j->fila;
+        int nc = j->col;
+
+        switch (tecla) {
+            case 'w': case 'W': nf--; break;
+            case 's': case 'S': nf++; break;
+            case 'a': case 'A': nc--; break;
+            case 'd': case 'D': nc++; break;
+            case 'q': case 'Q': return 0;  
+            default:  continue;           
+        }
+
+        /* ---------------------- validacion de limites del mapa ------------- */
+        if (nf < 0 || nf >= FILAS_MAPA ||
+            nc < 0 || nc >= COLS_MAPA)
+            continue;
+
+        /* ---------------- validacion de colision    C se reemplaza en fase 3 ----------- */
+        char celda = mapa[nf][nc];
+
+        if (celda == CHAR_PARED)
+            continue;   /* pared> movimiento bloqueado */
+
+        if (celda == CHAR_PUERTA && !j->tiene_llave) {
+            /* puerta sin llave> bloquear y avisar */
+            limpiar_pantalla();
+            imprimir_hud(j, total_monedas);
+            imprimir_viewport(mapa, j);
+            printf("\n  ** Necesitas la llave para abrir la puerta! **\n");
+            printf("  Presiona cualquier tecla...\n");
+            _getch();
+            continue;
+        }
+
+        /* ------ movimiento valido = actualizar posicion ------ */
+        j->fila = nf;
+        j->col  = nc;
+        j->pasos++;
+
+        /* -------- procesar objeto en la nueva celda ------ */
+        switch (celda) {
+            case 'M':  /* moneda */
+                j->monedas++;
+                mapa[nf][nc] = CHAR_LIBRE;
+                break;
+
+            case 'K':  /* llave */
+                j->tiene_llave = 1;
+                mapa[nf][nc]   = CHAR_LIBRE;
+                printf("\n  ** Llave recogida! Ahora puedes abrir la puerta. **\n");
+                _getch();
+                break;
+
+            case 'D':  /* puerta con llave */
+                mapa[nf][nc] = CHAR_LIBRE;
+                break;
+
+            case 'E':  /* salida = nivel completado */
+                /* ahora calcular puntaje con NASM            stub devuelve 0  */
+                j->puntaje += calcular_puntaje(
+                    (long long)j->monedas,
+                    (long long)j->pasos,
+                    (long long)j->nivel);
+
+                mostrar_resumen_nivel(nivel, j, total_monedas);
+                return 1;   /* NIVEL COMPLETADOOOOOOOO */
+
+            default:
+                break;      /* cwlda libre >  solo caminar */
+        }
+    }
 }

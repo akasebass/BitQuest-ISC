@@ -1,18 +1,17 @@
 #ifndef JUEGO_H
 #define JUEGO_H
 
- /*  Proyecto
-   BitQuest: Explorador de Matrices con C y NASM
-   juego.h Aqui se colocara: Estructuras, constantes y prototipos globales */
+/*  juego.h — viewport 20x20 y game loop*/
 
+#include <stdio.h>
 
-/* _________________ Dimensiones del mapa y viewport _____________*/
+/* dimensiones del mapa y viewport */
 #define FILAS_MAPA      60
 #define COLS_MAPA       60
 #define VIEWPORT_FILAS  20
 #define VIEWPORT_COLS   20
 
-/* _________ Caracteres del juego _______________ */
+/* caracteres del juego */
 #define CHAR_PARED      '#'
 #define CHAR_LIBRE      '.'
 #define CHAR_JUGADOR    'P'
@@ -21,52 +20,51 @@
 #define CHAR_PUERTA     'D'
 #define CHAR_SALIDA     'E'
 
-/*_________________ Estructura de estado del jugador_______________ */
+/* estructura del jugador */
 typedef struct {
-    int fila;           /* Posición actual del jugador */
-    int col;
-    int monedas;        /* Monedas recolectadas en el nivel actual */
-    int pasos;          /* Pasos totales dados en el nivel */
-    int tiene_llave;    /* 1 si tiene la llave, 0 si no */
-    int nivel;          /* Nivel actual (1, 2 o 3) */
-    long long puntaje;  /* Puntaje acumulado total */
+    int       fila;
+    int       col;
+    int       monedas;          
+    int       pasos;           
+    int       tiene_llave;      /* 1 si tiene llave                     */
+    int       nivel;            /* nivel actual 1-3                     */
+    long long puntaje;          /* puntaje acumulado  y que no se reinicia     */
 } Jugador;
 
-/* ___________________ Prototipos para juego.c _________________*/
-void inicializar_jugador(Jugador *j, int fila_inicio, int col_inicio, int nivel);
-void iniciar_nivel(int nivel, Jugador *j);
-void game_loop(int nivel, Jugador *j);
-void limpiar_pantalla(void);
+/* prototipos*/
+void inicializar_jugador (Jugador *j, int fila_inicio,
+                          int col_inicio, int nivel);
+void iniciar_nivel        (int nivel, Jugador *j);
+int  game_loop            (int nivel, Jugador *j);   /* 1=completado     0=quit */
+void imprimir_viewport    (char mapa[][COLS_MAPA], const Jugador *j);
+void imprimir_hud         (const Jugador *j, long long total_monedas);
+void mostrar_resumen_nivel(int nivel, const Jugador *j,
+                           long long total_monedas);
+void limpiar_pantalla     (void);
 
-/* _________- Prototipos de rutinas.asm (declaradas extern)________________________-*/
-extern long long nasm_test(void);
+/* prototipos p rutinas.asm  */
+extern long long nasm_test          (void);
 
-extern long long contar_caracteres(
-    const char *mapa,
-    long long   total_celdas,
-    char        objetivo);          /* Caracter a contar (ej: 'M') */
+extern long long contar_caracteres  (const char *mapa,
+                                     long long   total_celdas,
+                                     char        objetivo);
 
-extern long long validar_movimiento(
-    const char *mapa,
-    long long   cols,
-    long long   nueva_fila,
-    long long   nueva_col);         /* Retorna 1=válido, 0=bloqueado */
+extern long long validar_movimiento (const char *mapa,
+                                     long long   cols,
+                                     long long   nueva_fila,
+                                     long long   nueva_col);
 
-extern long long calcular_puntaje(
-    long long monedas,
-    long long pasos,
-    long long nivel);
+extern long long calcular_puntaje   (long long monedas,
+                                     long long pasos,
+                                     long long nivel);
 
-extern long long detectar_objeto(
-    const char *mapa,
-    long long   cols,
-    long long   fila,
-    long long   col,
-    char        objetivo);           /* 1=encontrado, 0=no encontrado */
-                                   
+extern long long detectar_objeto    (const char *mapa,
+                                     long long   cols,
+                                     long long   fila,
+                                     long long   col,
+                                     char        objetivo); /*  CORREGIDO F1*/
 
-extern long long contar_celdas_libres(
-    const char *mapa,
-    long long   total_celdas);
+extern long long contar_celdas_libres(const char *mapa,
+                                      long long   total_celdas);
 
 #endif /* JUEGO_H */
