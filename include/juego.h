@@ -39,7 +39,8 @@ int  game_loop            (int nivel, Jugador *j);   /* 1=completado     0=quit 
 void imprimir_viewport    (char mapa[][COLS_MAPA], const Jugador *j);
 void imprimir_hud         (const Jugador *j, long long total_monedas);
 void mostrar_resumen_nivel(int nivel, const Jugador *j,
-                           long long total_monedas);
+                           long long total_monedas,
+                           long long celdas_libres);
 void limpiar_pantalla     (void);
 
 /* prototipos p rutinas.asm  */
