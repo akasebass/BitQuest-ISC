@@ -366,116 +366,151 @@ void mostrar_resumen_nivel(int nivel, const Jugador *j,
     _getch();
 }
 
-/* **********************************************************
-   GAME LOOP
+/* =========================================================
+  game_loop fase 3
  
-   retornara 1 si el jugador completo el nivel o sea llego a E
-             0 si el jugador presiono la Q para salir
+  cambios d la fase 2:
+  - validar_movimiento a nasm 
+  - detectar_objeto tmb a nasm 
  
-   <<<<<<<<<<<<< NOTAAAA >>>>>>>>>>>>>>>>>
-     la validacion de movimiento se hace tiene que hacer aqui en C
-     vere si en fase 3 se reemplazara por llamadas a NASM
-     y el conteo de monedas tambien sera NASM pero en fase <<4>>
-  ************************************************** */
+  como funciona esto:
+  1 scar la nueva posision (nf, nc)
+  2 nasm: validar_movimiento -> checar si choca con pared
+  3 nasm: detectar_objeto -> checar si hay puerta y si tre llave
+  4 mover al jugador
+  5 nasm: detectar_objeto pa ver si agarro moneda, llave o salio
+ 
+  retorna 1 si acaba el nivel, 0 si le dio a la Q
+  ========================================================= */
 int game_loop(int nivel, Jugador *j)
 {
     char (*mapa)[COLS_MAPA];
     long long total_monedas = 0;
-    int f, c;
+     int f, c;
 
-    /* seleccionar mapa del nivel actual */
+    // elejir el mapa q toca
     switch (nivel) {
         case 1:  mapa = mapa1; break;
-        case 2:  mapa = mapa2; break;
+         case 2:  mapa = mapa2; break;
         default: mapa = mapa3; break;
     }
 
-    /* para contar monedas totales en C (planeado para fase 4         usara NASM) */
+    // contar las monedas en c (luego en la fase 4 se hace con nasm )
     for (f = 0; f < FILAS_MAPA; f++)
-        for (c = 0; c < COLS_MAPA; c++)
+       for (c = 0; c < COLS_MAPA; c++)
             if (mapa[f][c] == CHAR_MONEDA)
                 total_monedas++;
 
-    /* <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<< bucle principal >>>>>>>>>>>>>>>>>>>> */
+    // bucle del juego 
     while (1) {
         limpiar_pantalla();
-        imprimir_hud(j, total_monedas);
+         imprimir_hud(j, total_monedas);
         imprimir_viewport(mapa, j);
-        printf("\n  [W/A/S/D] Mover   [Q] Salir\n");
+        printf("\n  [w/a/s/d] mover   [q] salir\n");
 
-        /* para leer la tecla sin esperar el enter */
         char tecla = (char)_getch();
 
-        /* para calcular nueva posicion supesta candidata */
+        // calcualr donde se va a mover
         int nf = j->fila;
-        int nc = j->col;
+         int nc = j->col;
 
         switch (tecla) {
             case 'w': case 'W': nf--; break;
             case 's': case 'S': nf++; break;
-            case 'a': case 'A': nc--; break;
+             case 'a': case 'A': nc--; break;
             case 'd': case 'D': nc++; break;
-            case 'q': case 'Q': return 0;  
-            default:  continue;           
+            case 'q': case 'Q': return 0;
+             default:  continue;
         }
 
-        /* ---------------------- validacion de limites del mapa ------------- */
+        // para q no se salga de la matriz
         if (nf < 0 || nf >= FILAS_MAPA ||
             nc < 0 || nc >= COLS_MAPA)
-            continue;
+             continue;
 
-        /* ---------------- validacion de colision    C se reemplaza en fase 3 ----------- */
-        char celda = mapa[nf][nc];
+        // paso 1 verificar con nasm q no choca con la pared 
+        long long valido = validar_movimiento(
+            (const char *)mapa,
+            (long long)COLS_MAPA,
+            (long long)nf,
+            (long long)nc);
 
-        if (celda == CHAR_PARED)
-            continue;   /* pared> movimiento bloqueado */
+        if (!valido)
+            continue;   // si choco se repite el loop
 
-        if (celda == CHAR_PUERTA && !j->tiene_llave) {
-            /* puerta sin llave> bloquear y avisar */
+        // paso 2 checar si hay puerta 'd' con nasm
+        long long es_puerta = detectar_objeto(
+            (const char *)mapa,
+             (long long)COLS_MAPA,
+            (long long)nf,
+            (long long)nc,
+            CHAR_PUERTA);
+
+        if (es_puerta) {
+            if (!j->tiene_llave) {
+                // no tre llave entoces se bloquea
+                limpiar_pantalla();
+                imprimir_hud(j, total_monedas);
+                 imprimir_viewport(mapa, j);
+                printf("\n  ** necesitas la llave [k] para"
+                       " abrir la puerta [d] **\n");
+                printf("  presiona cualquier tecla...\n");
+                _getch();
+                 continue;
+            }
+            // si trae llave se quita la puerta 
+            mapa[nf][nc] = CHAR_LIBRE;
+        }
+
+        // paso 3 actulizar la posicion
+        j->fila = nf;
+         j->col  = nc;
+        j->pasos++;
+
+        // paso 4 checr los demas objetos con nasm
+        // a moneda
+        if (detectar_objeto((const char *)mapa,
+                            (long long)COLS_MAPA,
+                             (long long)j->fila,
+                            (long long)j->col,
+                            CHAR_MONEDA)) {
+             j->monedas++;
+            mapa[j->fila][j->col] = CHAR_LIBRE;
+        }
+
+        // b llave
+        else if (detectar_objeto((const char *)mapa,
+                                 (long long)COLS_MAPA,
+                                 (long long)j->fila,
+                                  (long long)j->col,
+                                 CHAR_LLAVE)) {
+            j->tiene_llave        = 1;
+             mapa[j->fila][j->col] = CHAR_LIBRE;
+
             limpiar_pantalla();
             imprimir_hud(j, total_monedas);
             imprimir_viewport(mapa, j);
-            printf("\n  ** Necesitas la llave para abrir la puerta! **\n");
-            printf("  Presiona cualquier tecla...\n");
+             printf("\n  ** llave recogida, ya se puede abrir"
+                   " la puerta [d] **\n");
+            printf("  presiona cualquier tecla...\n");
             _getch();
-            continue;
         }
 
-        /* ------ movimiento valido = actualizar posicion ------ */
-        j->fila = nf;
-        j->col  = nc;
-        j->pasos++;
+        // c la salida 
+        else if (detectar_objeto((const char *)mapa,
+                                 (long long)COLS_MAPA,
+                                  (long long)j->fila,
+                                 (long long)j->col,
+                                 CHAR_SALIDA)) {
+            // puntaje en nasm q todabia es de 0 en esta fse
+            j->puntaje += calcular_puntaje(
+                 (long long)j->monedas,
+                (long long)j->pasos,
+                (long long)j->nivel);
 
-        /* -------- procesar objeto en la nueva celda ------ */
-        switch (celda) {
-            case 'M':  /* moneda */
-                j->monedas++;
-                mapa[nf][nc] = CHAR_LIBRE;
-                break;
-
-            case 'K':  /* llave */
-                j->tiene_llave = 1;
-                mapa[nf][nc]   = CHAR_LIBRE;
-                printf("\n  ** Llave recogida! Ahora puedes abrir la puerta. **\n");
-                _getch();
-                break;
-
-            case 'D':  /* puerta con llave */
-                mapa[nf][nc] = CHAR_LIBRE;
-                break;
-
-            case 'E':  /* salida = nivel completado */
-                /* ahora calcular puntaje con NASM            stub devuelve 0  */
-                j->puntaje += calcular_puntaje(
-                    (long long)j->monedas,
-                    (long long)j->pasos,
-                    (long long)j->nivel);
-
-                mostrar_resumen_nivel(nivel, j, total_monedas);
-                return 1;   /* NIVEL COMPLETADOOOOOOOO */
-
-            default:
-                break;      /* cwlda libre >  solo caminar */
+            mostrar_resumen_nivel(nivel, j, total_monedas);
+             return 1;   // se paso el nivel prros
         }
-    }
+
+    } // fin del while
 }

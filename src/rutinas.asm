@@ -1,74 +1,85 @@
-;  rutinas.asm 
-;  Fase 1:contiene nasm_test() como verificación  de enlace
-;
-;  Convención de llamada: Microsoft x64 (Windows)
-;    Argumentos : RCX, RDX, R8, R9
-;    Valor retorno : RAX
-;    Registros a preservar: RBX, RBP, RDI, RSI, R12-R15
+; rutinas.asm bitquest
+; fase 3 implementacion de validar_movimiento y detectar_objeto
+; convencion de llamada windows x64
 
+; argumentos:
+; 1 rcx, 2 rdx, 3 r8, 4 r9
+; el 5to arg [rsp+40] q va en la pila porque ya no cabia en registros
 
 section .text
 
-;  nasm_test: devuelve 42 para verificar enlace
-;  long long nasm_test(void);
+; prubea de nasm 
 global nasm_test
 nasm_test:
-    mov     rax, 42         ; Valor de retorno
+   mov rax, 42
     ret
 
-; ___________________________________________________________
-;  contar_caracteres — STUB (Fase 4)
-;  long long contar_caracteres(const char *mapa,
-;                               long long total_celdas,
-;                               char objetivo);
-; _____________________________________________________________________
-global contar_caracteres
-contar_caracteres:
-    xor     rax, rax        ; Devuelve 0 por ahora (stub)
-    ret
-
-; _____________________________________________________________
-;  validar_movimiento — STUB (Fase 3)
-;  long long validar_movimiento(const char *mapa,
-;                                long long cols,
-;                                long long nueva_fila,
-;                                long long nueva_col);
-; _____________________________________________________________
+; func 2 validar_movimiento
+; ve si el jugador se peude mover a la nueva cordenada o choca
+; regresa 1 si se mueve, 0 si es una pared q es un #
 global validar_movimiento
 validar_movimiento:
-    mov     rax, 1          ; Siempre valido por ahora (stub)
+  ; calulcar el indice linel del mapa
+   mov rax, r8      ; rax = nva fila
+    imul rax, rdx    ; mulitplicar por las columnas
+   add rax, r9      ; sumarle la clumna
+
+   ; leer lo q hay en la celda
+    movzx r10d, byte [rcx + rax]  ; sacar el char del mapa
+
+   ; chcar si es una pared en ascii 
+   cmp r10b, '#'
+    je .bloqueado
+
+   mov rax, 1  ; si se puede we
+   ret
+
+.bloqueado:
+   xor rax, rax ; pared = 0
     ret
 
-;_______________________________________________________________
-;  calcular_puntaje — STUB 
-;  long long calcular_puntaje(long long monedas,
-;                              long long pasos,
-;                              long long nivel);
-; _______________________________________________________________
-global calcular_puntaje
-calcular_puntaje:
-    xor     rax, rax        ; Devuelve 0 por ahora (stub)
-    ret
 
-; _______________________________________________________________
-;  detectar_objeto — STUB (Fase 3)
-;  long long detectar_objeto(const char *mapa,   > RCX
-;                             long long cols,    > RDX
-;                             long long fila,  > R8
-;                             long long col,   > R9
-;                             char objetivo);  > [RSP+32] (5to arg en stack)
-;  Retorna 1 si el carácter objetivo está en [fila][col], 0 si no
-; ---------------------------------------------------------
+; func 4 detectar_objeto
+; checa si en la fila y col dadas esta el onjetivo 
 global detectar_objeto
 detectar_objeto:
-    xor     rax, rax        ; 0 = no encontrado (stub)
+   ; scar el inidice igual que ariba
+   mov rax, r8     
+    imul rax, rdx   
+   add rax, r9     
+
+   ; leer caracter del mapa
+    movzx r10d, byte [rcx + rax]
+
+   ; sacar el 5to parametro dsd el stack (el objetivo)
+   movzx r11d, byte [rsp + 40] 
+
+   ; compramos celda con el obajetivo
+   cmp r10b, r11b
+    je .lo_encontro
+
+   xor rax, rax ; no coinciden
+   ret
+
+.lo_encontro:
+    mov rax, 1  ; si es igual
     ret
-; ___________________________________________________________
-;  contar_celdas_libres — STUB
-;  long long contar_celdas_libres(const char *mapa,
-;                                  long long total_celdas);
-; _________________________________________________________________
+
+
+; func 1 contar_cracteres q falta hacer (fase 4)
+global contar_caracteres
+contar_caracteres:
+   xor rax, rax
+    ret
+
+; calcular_puntaje q no esta echa todavia
+global calcular_puntaje
+calcular_puntaje:
+   xor rax, rax
+    ret
+
+; func 5 celdas libres
 global contar_celdas_libres
 contar_celdas_libres:
-    xor     rax, rax        ; Devuelve 0 por ahora (stub)
+   xor rax, rax
     ret
