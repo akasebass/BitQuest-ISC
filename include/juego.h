@@ -67,5 +67,9 @@ extern long long detectar_objeto    (const char *mapa,
 
 extern long long contar_celdas_libres(const char *mapa,
                                       long long   total_celdas);
+ /* ---------- mapas accesibles desde main.c ---------- */
+extern char mapa1[FILAS_MAPA][COLS_MAPA];
+extern char mapa2[FILAS_MAPA][COLS_MAPA];
+extern char mapa3[FILAS_MAPA][COLS_MAPA];
 
 #endif /* JUEGO_H */

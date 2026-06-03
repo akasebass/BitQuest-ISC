@@ -1,74 +1,150 @@
-/* 
-  main.c  en fase 2 se hara el flujo completo de los 3 niveles
- */
+/* =========================================================
+   main.c   fase 5 
+   ya tiene el flujo completo de los 3 niveles
+   con pantalla de bienvenida y resumen final
+   ========================================================= */
 #include <stdio.h>
+#include <stdlib.h>
 #include <conio.h>
 #include "juego.h"
+
+/* para imprimir el banner bonito al inicio */
+static void pantalla_bienvenida(void)
+{
+    limpiar_pantalla();
+    printf("\n");
+    printf("  +-------------------------------------------+\n");
+    printf("  |                                           |\n");
+    printf("  |      BitQuest: Explorador de Matrices     |\n");
+    printf("  |          C  +  NASM  64 bits              |\n");
+    printf("  |                                           |\n");
+    printf("  +-------------------------------------------+\n");
+    printf("  |                                           |\n");
+    printf("  |  CONTROLES:                               |\n");
+    printf("  |    W / A / S / D  ->  moverse             |\n");
+    printf("  |    Q              ->  salir               |\n");
+    printf("  |                                           |\n");
+    printf("  |  Objetivo:                                |\n");
+    printf("  |    Recoge [M] monedas                     |\n");
+    printf("  |    Agarra [K] la llave                    |\n");
+    printf("  |    Abre   [D] la puerta                   |\n");
+    printf("  |    Llega  [E] a la salida                 |\n");
+    printf("  |                                           |\n");
+    printf("  |    3 niveles  Completa todos! :D          |\n");
+    printf("  |                                           |\n");
+    printf("  +-------------------------------------------+\n");
+    printf("\n  Presione cualquier tecla para empezar...\n");
+    _getch();
+}
+
+/* para imprimir el resumen final cuando se acaban los 3 niveles */
+static void pantalla_victoria(int mon_total, long long mon_posibles,
+                               int pasos_total, long long puntaje_final)
+{
+    limpiar_pantalla();
+    printf("\n");
+    printf("  +-------------------------------------------+\n");
+    printf("  |                                           |\n");
+    printf("  |             JUEGO COMPLETADO !!!          |\n");
+    printf("  |                                           |\n");
+    printf("  +-------------------------------------------+\n");
+    printf("  |                                           |\n");
+    printf("  |  Monedas totales : %3d / %-3lld           |\n",
+           mon_total, mon_posibles);
+    printf("  |  Pasos totales   : %-6d                   |\n",
+           pasos_total);
+    printf("  |  Niveles         : 3 / 3                  |\n");
+    printf("  |  Puntaje Final   : %-8lld                 |\n",
+           puntaje_final);
+    printf("  |                                           |\n");
+    printf("  +-------------------------------------------+\n");
+    printf("\n  Gracias por jugar BitQuest!\n\n\n");
+    printf("  Presione cualquier tecla para salir...\n");
+    _getch();
+}
+
+
 
 int main(void)
 {
     Jugador j;
-    int nivel, resultado;
-    int monedas_totales  = 0;   /* acumulado entre niveles */
-    int pasos_totales    = 0;
+    int nivel;
+    int resultado;
 
-    /* -------- pantalla de bienvenida -------- */
-    limpiar_pantalla();
-    printf("\n");
-    printf("  =============================================\n");
-    printf("    BitQuest: Explorador de Matrices\n");
-    printf("         C + NASM de 64 bits\n");
-    printf("  =============================================\n\n");
-    printf("  Controles:\n");
-    printf("    W / A / S / D  ->  Moverse\n");
-    printf("    Q              ->  Salir\n\n");
-    printf("  Objetivo:\n");
-    printf("    Recoge la llave [K], abre la puerta [D]\n");
-    printf("    y llega a la salida [E] en cada nivel.\n\n");
-    printf("  Presiona cualquier tecla para comenzar...\n");
-    _getch();
+    /* acumuladores para el resumen final */
+    int       mon_total     = 0;    /* monedas recogidas en total    */
+    long long mon_posibles  = 0;    /* monedas disponibles en total  */
+    int       pasos_total   = 0;    /* pasos dados en todos los niv  */
 
-    /* inicializar puntaje antes del primer nivel */
+    /* inicializar puntaje acumulado antes de entrar a los niveles */
     j.puntaje = 0;
 
-    /* --- bucle de niveles ---- */
+    /* pantalla de bienvenida */
+    pantalla_bienvenida();
+
+    /* ============================================================
+       bucle de los 3 niveles
+       ============================================================ */
     for (nivel = 1; nivel <= 3; nivel++) {
+
+        /* aviso de que empieza un nivel nuevo */
         limpiar_pantalla();
         printf("\n");
         printf("  =============================================\n");
-        printf("           NIVEL %d                           \n", nivel);
+        printf("              NIVEL %d                         \n", nivel);
+
+        switch (nivel) {
+            case 1: printf("     Laberinto Basico\n");  break;
+            case 2: printf("     Laberinto Intermedio\n");  break;
+            case 3: printf("     Laberinto Avanzado\n"); break;
+        }
+
         printf("  =============================================\n");
-        printf("  Presiona cualquier tecla para empezar...\n");
+        printf("\n  Presione cualquier tecla para empezar...\n");
         _getch();
 
+        /* construir mapa y resetear stats del jugador */
         iniciar_nivel(nivel, &j);
+
+        /* correr el nivel */
         resultado = game_loop(nivel, &j);
 
         if (resultado == 0) {
-            /* jugador presiono Q */
+            /* el jugador le dio para salir */
             limpiar_pantalla();
-            printf("\n  Juego terminado. Hasta la proxima!\n\n");
+            printf("\n  Saliste del juego en el nivel %d\n", nivel);
+            printf("  Monedas recogidas hasta ahora: %d\n",
+                   mon_total + j.monedas);
+            printf("  Puntaje parcial                 : %lld\n",
+                   j.puntaje);
+            printf("\n  Hasta la proxima!\n\n");
             return 0;
         }
 
-        /* para acumular estadisticas entre los niveles */
-        monedas_totales += j.monedas;
-        pasos_totales   += j.pasos;
+        /* acumular stats del nivel que acabo de pasar */
+        mon_total    += j.monedas;
+        pasos_total  += j.pasos;
+
+        /* contar con nasm cuantas monedas tenia disponibles ese nivel */
+        char (*mapa_actual)[COLS_MAPA];
+        switch (nivel) {
+            case 1: mapa_actual = mapa1; break;
+            case 2: mapa_actual = mapa2; break;
+            default: mapa_actual = mapa3; break;
+        }
+        /* las que aun quedaron en el mapa + las que agarro */
+        long long quedaron = contar_caracteres(
+            (const char *)mapa_actual,
+            (long long)(FILAS_MAPA * COLS_MAPA),
+            CHAR_MONEDA);
+        mon_posibles += quedaron + j.monedas;
     }
 
-    /* ----- resumen final ------------ */
-    limpiar_pantalla();
-    printf("\n");
-    printf("  =================================\n");
-    printf("    JUEGO COMPLETADO!\n");
-    printf("  =================================\n");
-    printf("  Monedas totales  : %d\n", monedas_totales);
-    printf("  Pasos totales    : %d\n", pasos_totales);
-    printf("  Niveles completados : 3\n");
-    printf("  Puntaje final    : %lld\n", j.puntaje);
-    printf("  =================================\n\n");
-    printf("  Presiona cualquier tecla para salir...\n");
-    _getch();
+    /* ============================================================
+       pantalla de victoria final
+       ============================================================ */
+    pantalla_victoria(mon_total, mon_posibles,
+                      pasos_total, j.puntaje);
 
     return 0;
 }

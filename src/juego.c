@@ -358,29 +358,29 @@ void mostrar_resumen_nivel(int nivel, const Jugador *j,
     limpiar_pantalla();
     printf("\n");
     printf("  =================================\n");
-    printf("    nivel %d completado!\n", nivel);
+    printf("    Nivel %d Completado!\n", nivel);
     printf("  =================================\n");
-    printf("  monedas recolectadas : %d / %lld\n",
+    printf("  Monedas recolectadas : %d / %lld\n",
            j->monedas, total_monedas);
-    printf("  pasos realizados     : %d\n",   j->pasos);
-    printf("  celdas libres mapa   : %lld\n", celdas_libres);
-    printf("  puntaje del nivel    : %lld\n", j->puntaje);
+    printf("  Pasos realizados     : %d\n",   j->pasos);
+    printf("  Celdas libres mapa   : %lld\n", celdas_libres);
+    printf("  Puntaje del nivel    : %lld\n", j->puntaje);
     printf("  =================================\n\n");
-    printf("  presiona cualquier tecla pa continuar...\n");
+    printf("  Presione cualquier tecla para continuar...\n");
     _getch();
 }
 
 /* =========================================================
    game_loop fase 4
 
-   que cambia respecto a fase 3:
+   
    - contar monedas ya no es en c, porque ahora lo hace nasm pero con contar_caracteres
    - contar_celdas_libres tmb con nasm para mostrar info
    - calcular_puntaje sigue en nasm pero ahora devuelve
      el puntaje de verdad con la formula:
      puntaje = monedas*100 + nivel*500 - pasos*2
 
-   retorna 1 si se paso el nivel, 0 si le dio q pa salir
+   retorna 1 si se paso el nivel, 0 para salir
    ========================================================= */
 int game_loop(int nivel, Jugador *j)
 {
@@ -416,13 +416,13 @@ int game_loop(int nivel, Jugador *j)
 
     /* mostrar info del nivel antes de empezar */
     limpiar_pantalla();
-    printf("\n  preparando nivel %d...\n", nivel);
-    printf("  monedas en el mapa  : %lld  (contadas por nasm)\n",
+    printf("\n  Preparando nivel %d...\n", nivel);
+    printf("  Monedas en el mapa  : %lld  (contadas por nasm)\n",
            total_monedas);
-    printf("  celdas libres       : %lld  (contadas por nasm)\n",
+    printf("  Celdas libres       : %lld  (contadas por nasm)\n",
            celdas_libres);
-    printf("  formula de puntaje  : monedas*100 + nivel*500 - pasos*2\n");
-    printf("\n  presiona cualquier tecla pa empezar...\n");
+    printf("  Formula de puntaje  : monedas*100 + nivel*500 - pasos*2\n\n\n");
+    printf("\n  Presione cualquier tecla para empezar...\n");
     _getch();
 
     /* ============================================================
@@ -432,7 +432,7 @@ int game_loop(int nivel, Jugador *j)
         limpiar_pantalla();
         imprimir_hud(j, total_monedas);
         imprimir_viewport(mapa, j);
-        printf("\n  [w/a/s/d] mover   [q] salir\n");
+        printf("\n  [W/A/S/D] Mover   [Q] Salir\n");
 
         char tecla = (char)_getch();
 
@@ -485,9 +485,9 @@ int game_loop(int nivel, Jugador *j)
                 limpiar_pantalla();
                 imprimir_hud(j, total_monedas);
                 imprimir_viewport(mapa, j);
-                printf("\n  ** necesitas la llave [k] pa"
-                       " abrir la puerta [d] **\n");
-                printf("  presiona cualquier tecla...\n");
+                printf("\n  ** Necesitas la llave [K] para"
+                       " abrir la puerta [D] **\n\n");
+                printf("  Presione cualquier tecla...\n");
                 _getch();
                 continue;
             }
@@ -531,9 +531,9 @@ int game_loop(int nivel, Jugador *j)
             limpiar_pantalla();
             imprimir_hud(j, total_monedas);
             imprimir_viewport(mapa, j);
-            printf("\n  ** llave recogida, ya puedes abrir"
-                   " la puerta [d] **\n");
-            printf("  presiona cualquier tecla...\n");
+            printf("\n  ** Llave recogida, ya puedes abrir"
+                   " la puerta [D] **\n\n");
+            printf("  Presione cualquier tecla...\n");
             _getch();
         }
 
