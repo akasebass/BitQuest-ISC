@@ -20,6 +20,21 @@
 #define CHAR_PUERTA     'D'
 #define CHAR_SALIDA     'E'
 
+/* colores de consola Windows*/
+#define COLOR_NEGRO       0
+#define COLOR_GRIS_OSC    8
+#define COLOR_GRIS        7   /* color normal de la consola  */
+#define COLOR_BLANCO     15
+#define COLOR_VERDE_V    10   /* jugador P                   */
+#define COLOR_AMARILLO_V 14   /* monedas M y llave K         */
+#define COLOR_ROJO_V     12   /* puerta D                    */
+#define COLOR_CIAN_V     11   /* salida E y titulos          */
+#define COLOR_AZUL_V      9   /* bordes del HUD              */
+
+/* prototipos de color */
+void set_color   (int color);
+void reset_color (void);
+
 /* estructura del jugador */
 typedef struct {
     int       fila;

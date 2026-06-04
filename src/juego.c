@@ -7,6 +7,7 @@
 #include <conio.h>     
 #include "juego.h"
 #include "mapas.h"
+#include <windows.h> 
 
 /*definir mapa 60x60*/
 char mapa1[FILAS_MAPA][COLS_MAPA];
@@ -292,18 +293,63 @@ void limpiar_pantalla(void)
     system("cls");
 }
 
+/* ____________________________________________
+   set_color    cambia el color del texto
+   reset_color  regresa al color normal
+   ____________________________________________ */
+void set_color(int color)
+{
+    HANDLE h = GetStdHandle(STD_OUTPUT_HANDLE);
+    SetConsoleTextAttribute(h, (WORD)color);
+}
+
+void reset_color(void)
+{
+    set_color(COLOR_GRIS);  /* gris = color normal de cmd */
+}
+
 /* ---------------------------------------------------------
   imprimir_hud — cabecera de informacion durante el juego
  * --------------------------------------------------------- */
 void imprimir_hud(const Jugador *j, long long total_monedas)
 {
+    set_color(COLOR_AZUL_V);
     printf("+------------------------------------------+\n");
-    printf("|  BitQuest            Nivel : %d            |\n", j->nivel);
-    printf("|  Monedas : %3d / %-3lld    Pasos : %-6d   |\n",
-           j->monedas, total_monedas, j->pasos);
-    printf("|  Llave   : %-3s           Puntaje: %-6lld  |\n",
-           j->tiene_llave ? "SI" : "No", j->puntaje);
+    printf("|");
+
+    set_color(COLOR_CIAN_V);
+    printf("  BitQuest");
+    set_color(COLOR_GRIS);
+    printf("            Nivel : ");
+    set_color(COLOR_AMARILLO_V);
+    printf("%d", j->nivel);
+    set_color(COLOR_AZUL_V);
+    printf("            |\n|");
+
+    set_color(COLOR_GRIS);
+    printf("  Monedas : ");
+    set_color(COLOR_AMARILLO_V);
+    printf("%3d / %-3lld", j->monedas, total_monedas);
+    set_color(COLOR_GRIS);
+    printf("    Pasos : ");
+    set_color(COLOR_BLANCO);
+    printf("%-6d", j->pasos);
+    set_color(COLOR_AZUL_V);
+    printf("   |\n|");
+
+    set_color(COLOR_GRIS);
+    printf("  Llave   : ");
+    if (j->tiene_llave) { set_color(COLOR_VERDE_V);  printf("SI "); }
+    else                { set_color(COLOR_ROJO_V);   printf("No "); }
+    set_color(COLOR_GRIS);
+    printf("          Puntaje: ");
+    set_color(COLOR_CIAN_V);
+    printf("%-6lld", j->puntaje);
+    set_color(COLOR_AZUL_V);
+    printf("  |\n");
     printf("+------------------------------------------+\n");
+
+    reset_color();
 }
 
 /* ---------------------------------------------------------
@@ -337,13 +383,26 @@ void imprimir_viewport(char mapa[][COLS_MAPA], const Jugador *j)
         putchar(' '); putchar(' ');          /* para margen izquierdo */
         for (c = cam_c; c < cam_c + VIEWPORT_COLS; c++) {
             /* si esta celda es donde esta el jugador se tienw que dibujar P *************** */
-            if (f == j->fila && c == j->col)
+            if (f == j->fila && c == j->col) {
+                set_color(COLOR_VERDE_V);
                 putchar(CHAR_JUGADOR);
-            else
-                putchar(mapa[f][c]);
+            } else {
+                char ch = mapa[f][c];
+                switch (ch) {
+                    case '#': set_color(COLOR_GRIS_OSC);   break; /* paredes → gris oscuro  */
+                    case 'M': set_color(COLOR_AMARILLO_V); break; /* monedas → amarillo      */
+                    case 'K': set_color(COLOR_AMARILLO_V); break; /* llave   → amarillo      */
+                    case 'D': set_color(COLOR_ROJO_V);     break; /* puerta  → rojo          */
+                    case 'E': set_color(COLOR_CIAN_V);     break; /* salida  → cian          */
+                    default:  set_color(COLOR_GRIS);       break; /* camino  → gris normal   */
+                }
+                putchar(ch);
+            }
         }
+        reset_color();
         putchar('\n');
     }
+    reset_color();
 }
 
 /* _______________________________________________
@@ -385,7 +444,6 @@ void mostrar_resumen_nivel(int nivel, const Jugador *j,
 int game_loop(int nivel, Jugador *j)
 {
     char (*mapa)[COLS_MAPA];
-    
 
     /* elejir el mapa q toca */
     switch (nivel) {
@@ -485,7 +543,7 @@ int game_loop(int nivel, Jugador *j)
                 limpiar_pantalla();
                 imprimir_hud(j, total_monedas);
                 imprimir_viewport(mapa, j);
-                printf("\n  ** Necesitas la llave [K] para"
+                printf("\n  ** Necesita la llave [K] para"
                        " abrir la puerta [D] **\n\n");
                 printf("  Presione cualquier tecla...\n");
                 _getch();
